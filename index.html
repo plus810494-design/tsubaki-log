@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>椿の作業記録</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2b6">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  body{font-family:"Yu Gothic","Hiragino Sans",sans-serif;margin:0;padding:10px;font-size:20px;line-height:1.5;color:#222;background:#fafaf5}
+  h1{font-size:20px;margin:0 0 2px} .note{font-size:15px;color:#666}
+  .box{background:#fff;border:2px solid #ccc;border-radius:12px;padding:8px;margin:10px 0}
+  .miss{color:#c30;font-weight:bold} .ok{color:#085}
+  .row{padding:8px 0 8px 8px;margin:4px 0;border-left:6px solid #ddd;border-radius:6px}
+  .row.ok{background:#e6f7ec;border-left-color:#2b6}
+  .row.ng{background:#fdeceb;border-left-color:#c30}
+  .okb{color:#085;font-weight:bold;margin-left:6px}.lab{color:#666;font-size:17px;margin-bottom:4px}
+  /* ボタンはすべて同じ大きさ：横5等分の1マス・高さ64px。文字は枠に収まる最大に自動調整 */
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .grid button,.grid .val{height:64px;min-width:0;padding:0;margin:0;white-space:nowrap;overflow:hidden;box-sizing:border-box}
+  .grid button{border-radius:10px;border:2px solid #999;background:#fff;color:#333;font-weight:bold}
+  .grid button.on{background:#2b6;border-color:#2b6;color:#fff}
+  .grid .val.val1{grid-column:span 1}
+  .grid .val{grid-column:span 3;display:flex;align-items:center;justify-content:center;font-weight:bold}
+  select{width:100%;box-sizing:border-box;height:64px;font-size:24px;padding:0 10px;border:2px solid #999;border-radius:10px;background:#fff;font-weight:bold}
+  summary{font-weight:bold;min-height:56px;display:flex;align-items:center;cursor:pointer;font-size:20px}
+  input[type=text]{width:100%;box-sizing:border-box;font-size:22px;padding:12px;margin:6px 0}
+  .screen{display:none} .screen.on{display:block}
+  .span5{grid-column:span 5}
+  .flist{display:flex;justify-content:space-between;align-items:center;font-size:22px;font-weight:bold;padding:6px 0;border-bottom:1px solid #eee}
+  .flist button{height:48px;font-size:18px;border-radius:8px;border:2px solid #999;background:#fff}
+</style>
+</head>
+<body>
+
+<!-- 同意書 -->
+<section class="screen" id="consent">
+  <h1>椿の作業記録</h1>
+  <div class="box" id="consentText"></div>
+  <div class="grid"><button id="consentOk" class="span5">同意して使う</button></div>
+  <div id="consentMsg" class="note"></div>
+</section>
+
+<!-- 名前 -->
+<section class="screen" id="name">
+  <h1 id="nameTitle">お名前（本名）</h1>
+  <div id="nameBox">
+    <div class="note">本名でお願いします。最初に1回だけ入れます。</div>
+    <input type="text" id="nameIn" placeholder="例：利島 太郎">
+  </div>
+  <div id="codeBox" style="display:none">
+    <div class="note"><label for="codeIn">提供者から受け取った招待コード（8文字）を入れてください。最初に1回だけです。</label></div>
+    <input type="text" id="codeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="例：ABCD-EFGH" style="width:100%;box-sizing:border-box;font-size:26px;letter-spacing:2px;padding:12px;margin:6px 0">
+    <div class="note">ホーム画面に追加して使う場合は、先にホーム画面に追加し、そこから開いて入れてください。</div>
+  </div>
+  <div class="grid"><button id="nameOk" class="span5">決定</button></div>
+  <div id="nameMsg" class="note"></div>
+</section>
+
+<!-- 圃場の登録 -->
+<section class="screen" id="fields">
+  <h1>圃場の登録</h1>
+  <div class="note">地続きの圃場は「1-5」のように番号の範囲で入れます。1つだけなら「31」。</div>
+  <input type="text" id="fieldIn" placeholder="例：1-5" inputmode="text">
+  <div class="grid"><button id="fieldAdd" class="span5">追加</button></div>
+  <div id="fieldMsg" class="note"></div>
+  <div class="box" id="fieldList"></div>
+  <div class="grid"><button id="fieldNext" class="span5">記録へ進む</button></div>
+</section>
+
+<!-- 記録 -->
+<section class="screen" id="record">
+  <h1>椿の作業記録　<span id="who" class="note"></span></h1>
+  <div class="grid" style="margin:6px 0"><button id="toSettings" class="span5">⚙ 設定・書き出し</button></div>
+  <div id="syncInfo" class="note" style="display:none"></div>
+  <div id="installNote" class="box" style="display:none;border-color:#e90;background:#fff8e6">
+    📲 記録が消えないように、画面下の共有ボタン（□に↑）→「ホーム画面に追加」で、アプリとしてお使いください。
+  </div>
+
+  <div class="box">
+    <b>⓪ 圃場一覧</b>（選ぶと「どこ」が決まります。言わなくてOK）
+    <select id="fsel" onchange="setField(this.value)"></select>
+    <div id="noFields" class="miss" style="display:none">圃場が登録されていません。提供者にお知らせください。</div>
+    <div class="grid" id="sameBox" style="margin-top:6px"></div>
+  </div>
+
+  <div class="box">
+    <b>① 話す</b>：入力欄を押し、キーボードのマイク🎤で話す
+    <input type="text" id="txt" placeholder="例：昨日 1の5 計量 2時間 20キロ">
+    <div class="grid"><button id="mic">🎤話す</button><button id="go">読み取る</button></div>
+    <div id="hint" class="note" style="margin-top:4px"></div>
+  </div>
+
+  <div class="box" style="background:#fffbe6">
+    <b>話す順番は自由です。次を言えばOK</b><br>
+    ① いつ？（昨日／今日／12月1日）<br>
+    ② どこで？（1の5／11から13／31番）<br>
+    ③ 何を？（草刈・収穫・片付・選別・計量）<br>
+    ④ どれくらい？（1時間半・45分）※一人あたり／重さ（20キロ）※計量のときだけ<br>
+    ⑤ どうやって？（手伝い2人／なし ※必ず言う）・機械（草刈機・ブロア・収穫機）<br>
+    <span class="note">例：「昨日、1の5で、計量、2時間半、20キロ、手伝いなし」</span>
+  </div>
+
+  <div class="box" id="result">
+    <b>② 確認・修正</b><br><span class="note">緑＝確定　赤＝未確定（ここで選ぶ・入力できる）</span>
+    <div id="tbl"></div>
+    <div class="grid" style="margin-top:8px"><button id="yes">登録</button><button id="no">修正</button></div>
+    <div id="confirm" class="box" style="display:none;border-color:#e90;background:#fff8e6">
+      <b>この内容で記録しますか？</b>
+      <div id="csum" style="font-size:22px;font-weight:bold;margin:8px 0"></div>
+      <div class="grid"><button id="ok">OK</button><button id="back">戻る</button></div>
+    </div>
+    <div id="msg" class="note"></div>
+  </div>
+
+  <details class="box">
+    <summary>💬 ご意見（使いにくい所など）</summary>
+    <div class="note">使いにくい所・良かった所・こうしてほしい所を、一言どうぞ（個人情報は書かないでください）</div>
+    <input type="text" id="opn" maxlength="500" placeholder="例：ボタンが小さくて押しにくい">
+    <div class="grid"><button id="opnMic">🎤話す</button><button id="send">送る</button></div>
+    <div id="opnMsg" class="note" style="margin-top:4px"></div>
+  </details>
+</section>
+
+<!-- 設定 -->
+<section class="screen" id="settings">
+  <h1>設定</h1>
+  <div class="grid" style="margin:6px 0"><button id="setBack" class="span5">← 記録へ戻る</button></div>
+
+  <div class="box">
+    <b>記録の書き出し</b>
+    <div class="note" id="csvInfo"></div>
+    <div class="grid"><button id="csvBtn" class="span5">CSVで書き出す</button></div>
+    <div id="csvMsg" class="note"></div>
+  </div>
+
+  <div class="box">
+    <b>登録の変更</b>
+    <div id="setLocal">
+      <div class="grid" style="margin-top:6px"><button id="toName" class="span5">名前を変える</button></div>
+      <div class="grid" style="margin-top:6px"><button id="toFields" class="span5">圃場を変える</button></div>
+    </div>
+    <div id="setRemote" style="display:none">
+      <div class="grid" style="margin-top:6px"><button id="refreshFields" class="span5">圃場を最新にする</button></div>
+      <div class="grid" style="margin-top:6px"><button id="relogin" class="span5">招待コードを入れ直す／別の人で入り直す</button></div>
+      <div id="acctMsg" class="note"></div>
+    </div>
+  </div>
+
+  <details class="box">
+    <summary>⚙ お知らせ設定<span id="remTop" class="note"></span></summary>
+    <div class="note">記録を忘れないように、決めた曜日・時刻にスマホが知らせます</div>
+    <div class="note" style="margin-top:6px">曜日</div>
+    <div class="grid" id="remDays1"></div>
+    <div class="grid" id="remDays2" style="margin-top:6px"></div>
+    <div class="note" style="margin-top:6px">かんたん設定</div>
+    <div class="grid" id="remPreset"></div>
+    <div class="note" style="margin-top:6px">時刻</div>
+    <select id="remTime" onchange="remSave()"></select>
+    <div class="note" style="margin-top:6px">続ける期間（期限が来ると自動で終わります）</div>
+    <select id="remMonths" onchange="remSave()"></select>
+    <div id="remSum" style="font-weight:bold;margin:8px 0"></div>
+    <div class="grid"><button id="remAdd" class="span5">カレンダーに入れる</button></div>
+    <div class="note" style="margin-top:4px">※スマホのカレンダーの通知として鳴ります。記録した日にも鳴ります。<br>※曜日・時刻・期間を変えたら、もう一度「カレンダーに入れる」を押してください。前の予定が書き換わります（書き換わらないときは、カレンダーで前の予定を消してください）。やめたいときも、カレンダーから予定を消します。</div>
+  </details>
+</section>
+
+<script src="config.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/api.js"></script>
+<script src="js/flow.js"></script>
+<script src="js/parse.js"></script>
+<script src="js/fields.js"></script>
+<script src="js/records.js"></script>
+<script src="js/store.js"></script>
+<script src="js/reminder.js"></script>
+<script src="js/consent-text.js"></script>
+<script src="js/env.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
