@@ -1,5 +1,5 @@
 // オフライン用：アプリ本体をキャッシュし、まずキャッシュを返す。開くたびに裏で最新を取り直す（次に開いたとき更新される）
-const CACHE = 'farm-app-v11';
+const CACHE = 'farm-app-v12';
 const ASSETS = [
   'index.html',
   'manifest.webmanifest',
@@ -16,7 +16,9 @@ const ASSETS = [
   'js/store.js',
   'js/sync.js',
   'icons/icon-192.png',
-  'icons/icon-512.png'
+  'icons/icon-512.png',
+  'icons/icon-maskable-192.png',
+  'icons/icon-maskable-512.png'
 ];
 
 self.addEventListener('install', function (e) {
