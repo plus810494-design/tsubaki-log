@@ -34,7 +34,7 @@ function btn(txt, on, js) { return '<button class="' + (on ? 'on' : '') + '" onc
 function grid(inner) { return '<div class="grid">' + inner + '</div>'; }
 function today() { return FarmParse.parse('').date.v; }
 function fieldList() { return FarmFields.orderByRecent(store.fields(), store.usage()); }
-function fieldLabel(f) { var p = f.split('-'); return p.length > 1 ? f + '（' + p[0] + '〜' + p[1] + '番）' : f + '（' + f + '番）'; }
+function fieldLabel(f) { var p = String(f).split('-'); return p.length > 1 ? p[0] + '〜' + p[1] + '番地' : f + '番地'; }
 
 /* ---------- 画面の切り替え（同意→名前→圃場→記録） ---------- */
 var SCREENS = ['consent', 'name', 'fields', 'record', 'settings'];
