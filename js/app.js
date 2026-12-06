@@ -47,7 +47,6 @@ function route() {
   if (next === 'consent') want = 'consent';
   else if (next === 'login' || next === 'name') want = 'name';
   else if (SCREENS.indexOf(want) < 0 || want === 'consent' || (REMOTE && (want === 'fields' || want === 'name'))) want = 'record';
-  if (!REMOTE && want === 'record' && next === 'fields') want = 'fields';
   if (want === 'record' && !FarmConsent.canRecord(store, nm)) want = 'consent';
   SCREENS.forEach(function (s) { $(s).className = 'screen' + (s === want ? ' on' : ''); });
   if (want === 'consent') renderConsent();
@@ -57,7 +56,8 @@ function route() {
     $('who').textContent = nm; if (!rec) rec = blankRec();
     rec.date = FarmRecords.resolveDate(rec.dateAuto, rec.date, today()); // 開きっぱなしでも自動の日付は今日に
     syncFsel(); renderSame(); render(); syncRender();
-    var none = REMOTE && !store.fields().length;
+    var none = !store.fields().length;
+    $('noFields').textContent = REMOTE ? '圃場が登録されていません。提供者にお知らせください。' : '圃場は「100番」のように話すと、自動で登録されます。';
     $('fsel').style.display = none ? 'none' : ''; $('noFields').style.display = none ? 'block' : 'none';
     var standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
     $('installNote').style.display = FarmEnv.shouldPromptInstall(navigator.userAgent, standalone, navigator.maxTouchPoints) ? 'block' : 'none';
@@ -200,6 +200,11 @@ function blankRec() {
 }
 function show(raw) {
   var r = FarmParse.parse(raw, undefined, fieldList());
+  // 端末内モード：登録にない番号を1つだけ言ったら、その番号を圃場として登録して使う（圃場の事前登録を不要にする）
+  if (!REMOTE && r.fieldSpoken && !r.fields.length && r.fieldNums.length === 1) {
+    var add = FarmFields.addField(store.fields(), String(r.fieldNums[0]));
+    if (add.ok && store.saveFields(add.list)) r = FarmParse.parse(raw, undefined, fieldList());
+  }
   var field = rec ? rec.field : null;
   if (r.fieldSpoken) field = r.fields.length === 1 ? r.fields[0] : null;
   rec = { date: r.date.v, dateHeard: r.date.heard, dateAuto: !r.date.heard, field: field, task: r.tasks.length === 1 ? r.tasks[0] : null, cands: r.tasks,
