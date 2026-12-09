@@ -1,5 +1,5 @@
 // オフライン用：アプリ本体をキャッシュし、まずキャッシュを返す。開くたびに裏で最新を取り直す（次に開いたとき更新される）
-const CACHE = 'farm-app-v14';
+const CACHE = 'farm-app-v15';
 const ASSETS = [
   'index.html',
   'manifest.webmanifest',

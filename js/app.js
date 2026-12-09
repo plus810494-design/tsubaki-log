@@ -1,7 +1,7 @@
 // 画面の配線。判定やデータ処理は各モジュール（fields / records / store / reminder / consent-text / parse）に任せる
 var $ = function (id) { return document.getElementById(id); };
 var TASKS = ['草刈', '収穫', '片付', '選別', '計量'];
-var MACHS = ['草刈機', 'ブロア', '収穫機'];
+var MACHS = ['草刈機', 'ブロア', '収穫機', 'その他'];
 var NOMACH = 'なし'; // 機械の「なし」ボタン（手伝いと同じく先頭）。記録には「なし」と入る
 
 // localStorage が使えない環境（プライベートブラウズ等）でも落ちず、保存時に「保存できません」と出す
