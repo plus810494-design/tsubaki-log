@@ -2,7 +2,7 @@
 var $ = function (id) { return document.getElementById(id); };
 var TASKS = ['草刈', '収穫', '片付', '選別', '計量'];
 var MACHS = ['草刈機', 'ブロア', '収穫機'];
-var NOMACH = 'なし'; // 機械の「無」ボタン。記録には「なし」と入る
+var NOMACH = 'なし'; // 機械の「なし」ボタン（手伝いと同じく先頭）。記録には「なし」と入る
 
 // localStorage が使えない環境（プライベートブラウズ等）でも落ちず、保存時に「保存できません」と出す
 var storage = (function () {
@@ -247,8 +247,8 @@ function render() {
   h += row('どうやって（手伝い）', OPT,
     grid(btn('なし', rec.helpers === 0, 'setHelp(0)') + btn('−1人', false, 'adjHelp(-1)') + '<div class="val val1">' + (rec.helpers === null ? '--' : rec.helpers + '人') + '</div>' + btn('＋1人', false, 'adjHelp(1)')),
     rec.helpers !== null);
-  h += row('どうやって（機械）', OPT, grid(MACHS.map(function (m) { return btn(m, rec.machines.indexOf(m) >= 0, "toggleMach('" + m + "')"); }).join('')
-      + btn('無', rec.machines.indexOf(NOMACH) >= 0, "toggleMach('" + NOMACH + "')")), rec.machines.length > 0);
+  h += row('どうやって（機械）', OPT, grid(btn('なし', rec.machines.indexOf(NOMACH) >= 0, "toggleMach('" + NOMACH + "')")
+      + MACHS.map(function (m) { return btn(m, rec.machines.indexOf(m) >= 0, "toggleMach('" + m + "')"); }).join('')), rec.machines.length > 0);
   $('tbl').innerHTML = h;
   fit();
 }
