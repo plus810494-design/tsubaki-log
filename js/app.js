@@ -2,6 +2,7 @@
 var $ = function (id) { return document.getElementById(id); };
 var TASKS = ['草刈', '収穫', '片付', '選別', '計量'];
 var MACHS = ['草刈機', 'ブロア', '収穫機'];
+var NOMACH = 'なし'; // 機械の「無」ボタン。記録には「なし」と入る
 
 // localStorage が使えない環境（プライベートブラウズ等）でも落ちず、保存時に「保存できません」と出す
 var storage = (function () {
@@ -84,20 +85,23 @@ function syncRender() {
   var el = $('syncInfo');
   if (!REMOTE) { el.style.display = 'none'; return; }
   el.style.display = 'block';
-  el.textContent = FarmFlow.syncMessage({ pending: outbox.pending().length, blocked: blocked, dropped: droppedCount });
+  el.textContent = FarmFlow.syncMessage({ pending: outbox.pending().length, blocked: blocked, dropped: droppedCount, sending: sending });
   el.className = blocked || droppedCount ? 'note miss' : 'note';
 }
 // 端末の鍵が無効になったら、招待コードを入れ直す（ログイン成功）か開き直すまで自動で送らない
-var blocked = null, droppedCount = 0;
+var blocked = null, droppedCount = 0, sending = false;
 function flushNow() {
   if (!FarmFlow.shouldAutoFlush({ remote: REMOTE, hasCreds: !!store.creds(), blocked: blocked })) { syncRender(); return Promise.resolve(null); }
   api.clearError();
+  sending = true; syncRender();
   return outbox.flush(sender).then(function (r) {
+    if (!r.busy) sending = false;
     droppedCount += r.dropped || 0;
     blocked = FarmFlow.blockFrom(api.lastError());
     syncRender(); return r;
-  }, function () { syncRender(); return null; });
+  }, function () { sending = false; syncRender(); return null; });
 }
+$('syncInfo').onclick = function () { if (!sending && outbox.pending().length) flushNow(); };
 window.addEventListener('online', function () { flushNow(); });
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') flushNow(); });
 var PENDING_MSG = '<span class="miss">⚠ 送信待ちが残っています。電波のあるところで送り終わってから、入り直してください。</span>';
@@ -239,10 +243,12 @@ function render() {
     + '<div class="note">※時間は一人あたり。例：60分・手伝い3人 → 60分×4人（本人＋3人）＝240分</div>' + totalLine(), rec.minutes > 0);
   if (needKg()) h += row('どれくらい（重さ）', rec.kg === null ? miss('計量なので重さが必要です') : '',
     '<input type="number" inputmode="decimal" step="0.5" min="0" value="' + (rec.kg === null ? '' : rec.kg) + '" placeholder="例 20" onchange="rec.kg=this.value===\'\'?null:+this.value;render()" style="font-size:22px;padding:8px;width:6em"> kg', rec.kg !== null);
-  h += row('どうやって（手伝い）', miss('手伝いが聞き取れませんでした。人数か「なし」を選んでください'),
+  var OPT = '<span class="miss">⚠ 未回答（なくても記録できます）</span>';
+  h += row('どうやって（手伝い）', OPT,
     grid(btn('なし', rec.helpers === 0, 'setHelp(0)') + btn('−1人', false, 'adjHelp(-1)') + '<div class="val val1">' + (rec.helpers === null ? '--' : rec.helpers + '人') + '</div>' + btn('＋1人', false, 'adjHelp(1)')),
     rec.helpers !== null);
-  h += row('どうやって（機械）', '', grid(MACHS.map(function (m) { return btn(m, rec.machines.indexOf(m) >= 0, "toggleMach('" + m + "')"); }).join('')), rec.read || rec.machines.length > 0);
+  h += row('どうやって（機械）', OPT, grid(MACHS.map(function (m) { return btn(m, rec.machines.indexOf(m) >= 0, "toggleMach('" + m + "')"); }).join('')
+      + btn('無', rec.machines.indexOf(NOMACH) >= 0, "toggleMach('" + NOMACH + "')")), rec.machines.length > 0);
   $('tbl').innerHTML = h;
   fit();
 }
@@ -262,7 +268,13 @@ function totalLine() {
 function adjMin(d) { rec.minutes = Math.max(0, (rec.minutes || 0) + d); render(); }
 function setHelp(n) { rec.helpers = n; render(); }
 function adjHelp(d) { rec.helpers = Math.max(0, (rec.helpers || 0) + d); render(); }
-function toggleMach(m) { var i = rec.machines.indexOf(m); if (i >= 0) rec.machines.splice(i, 1); else rec.machines.push(m); render(); }
+function toggleMach(m) {
+  var i = rec.machines.indexOf(m);
+  if (i >= 0) rec.machines.splice(i, 1);
+  else if (m === NOMACH) rec.machines = [NOMACH];
+  else { rec.machines = rec.machines.filter(function (x) { return x !== NOMACH; }); rec.machines.push(m); }
+  render();
+}
 
 // 前回と同じ：日付だけ今日にして、前回の内容を入れる
 function renderSame() {
@@ -294,7 +306,8 @@ $('yes').onclick = function () {
     ['どこ', fieldLabel(rec.field)],
     ['何を', rec.task],
     ['どれくらい', FarmParse.fmtMinutes(rec.minutes) + '（一人あたり）' + (needKg() ? '・' + rec.kg + 'kg' : '')],
-    ['どうやって', (rec.helpers ? '手伝い' + rec.helpers + '人（延べ' + rec.minutes * (1 + rec.helpers) + '分）' : '手伝いなし') + '・' + (rec.machines.length ? rec.machines.join('・') : '機械なし')]
+    ['どうやって', (rec.helpers === null ? '<span class="miss">手伝い未回答</span>' : rec.helpers ? '手伝い' + rec.helpers + '人（延べ' + rec.minutes * (1 + rec.helpers) + '分）' : '手伝いなし')
+      + '・' + (!rec.machines.length ? '<span class="miss">機械未回答</span>' : rec.machines[0] === NOMACH ? '機械なし' : rec.machines.join('・'))]
   ].map(function (x) { return '<span style="color:#666;font-weight:normal;font-size:17px">' + x[0] + '</span>　' + x[1]; }).join('<br>');
   $('confirm').style.display = 'block'; fit();
   $('confirm').scrollIntoView({ block: 'nearest' });
@@ -316,7 +329,6 @@ $('ok').onclick = function () {
   flushNow();
   window.scrollTo(0, 0);
 };
-$('no').onclick = function () { $('txt').focus(); };
 $('go').onclick = function () { if (mainMic.listening()) { mainMic.stop(false); } show($('txt').value); };
 $('toSettings').onclick = function () { go('settings'); };
 

@@ -7,8 +7,16 @@
     if (!d.task) miss.push('何を');
     if (!(d.minutes > 0)) miss.push('時間');
     if (d.task === '計量' && (d.kg === null || d.kg === undefined)) miss.push('重さ');
-    if (d.helpers === null || d.helpers === undefined) miss.push('手伝い');
     return miss;
+  }
+
+  // 任意項目（どうやって）で答えていないもの。保存は止めず、画面で赤字にする
+  // 機械は ['なし'] が「使わなかった」、[] が「未回答」
+  function unanswered(d) {
+    var u = [];
+    if (d.helpers === null || d.helpers === undefined) u.push('手伝い');
+    if (!d.machines || !d.machines.length) u.push('機械');
+    return u;
   }
 
   function buildRecord(d, ctx) {
@@ -48,7 +56,7 @@
   // 自動の日付（言わなかった日）は開きっぱなしでも今日に更新する。手で選んだ日付は保つ
   function resolveDate(auto, current, today) { return auto ? today : current; }
 
-  var api = { resolveDate: resolveDate, validateDraft: validateDraft, buildRecord: buildRecord, toCSV: toCSV, draftFromLast: draftFromLast };
+  var api = { resolveDate: resolveDate, validateDraft: validateDraft, unanswered: unanswered, buildRecord: buildRecord, toCSV: toCSV, draftFromLast: draftFromLast };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FarmRecords = api;
 })(typeof window !== 'undefined' ? window : this);

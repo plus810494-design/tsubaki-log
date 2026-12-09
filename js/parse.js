@@ -108,6 +108,7 @@
     var hz = /手伝[いって]*\s*(?:は|が|を)?\s*(?:なし|無し|ない|いない|ゼロ|0)|(?:1人|ひとり|一人)で(?:やった|作業|しました|した)?|自分(?:だけ|一人|ひとり)/.test(t);
     out.helpers = hn ? +hn[1] : (hz ? 0 : null);
     out.machines = MACHINES.filter(function (x) { return x[1].test(t); }).map(function (x) { return x[0]; });
+    if (!out.machines.length && /機械\s*(?:は|を|も)?\s*(?:なし|無し|無|ない|使わ|つかわ|使って(?:い)?ない)/.test(t)) out.machines = ['なし'];
     return out;
   }
 

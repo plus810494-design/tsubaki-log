@@ -77,6 +77,8 @@
         return call(body).then(function (r) {
           if (r.ok) { lastErr = null; return true; }
           lastErr = r.error;
+          // 手伝い未回答（null）の記録は、旧サーバーだと bad になる。捨てずに残し、サーバー更新後に送る
+          if (r.error === 'bad' && item.kind === 'record' && p.helpers === null) return false;
           return r.error === 'bad' ? 'drop' : false;
         });
       };

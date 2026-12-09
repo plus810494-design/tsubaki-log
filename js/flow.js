@@ -43,7 +43,9 @@
     if (s.blocked === 'auth') return 'この端末の登録が無効になりました。提供者から新しい招待コードを受け取り、設定の「招待コードを入れ直す」で入れてください。';
     if (s.blocked === 'locked') return 'しばらく送信を止めています。時間をおいてから開き直してください。';
     if (s.dropped > 0) return '一部を送れませんでした（この端末には保存されています）' + (s.pending ? '　送信待ち ' + s.pending + '件' : '');
-    return s.pending === 0 ? '✓ 送信済み' : '送信待ち ' + s.pending + '件（電波が戻ると自動で送ります）';
+    if (s.pending === 0) return '✓ 送信済み';
+    if (s.sending) return '送信中… ' + s.pending + '件';
+    return '送信待ち ' + s.pending + '件（ここを押すと今すぐ送ります。電波が戻ると自動でも送ります）';
   }
   function opinionMessage(r, pendingAfter) {
     if (r && r.dropped > 0) return '一部を送れませんでした（この端末には保存されています）';
