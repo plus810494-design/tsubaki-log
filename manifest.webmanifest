@@ -1,6 +1,6 @@
 {
-  "name": "椿の作業記録",
-  "short_name": "作業記録",
+  "name": "あっ作業記録",
+  "short_name": "あっ作業記録",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
