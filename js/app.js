@@ -77,6 +77,8 @@ function renderConsent() {
 }
 $('consentOk').onclick = function () {
   if (!store.saveConsent(FarmConsent.VERSION, new Date().toISOString())) { $('consentMsg').innerHTML = SAVE_NG; return; }
+  // 入った後に同意書の版が上がった人は、ここで同意し直す。その記録もサーバーへ送る
+  if (REMOTE && store.creds()) { queueConsent(); flushNow(); }
   go('name');
 };
 
