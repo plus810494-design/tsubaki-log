@@ -474,4 +474,6 @@ if (navigator.storage && navigator.storage.persist) { navigator.storage.persist(
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
 
 route();
+// 同意済みなのにサーバーへ届いていない版があれば、起動時に送る（同意し直した記録の取りこぼし防止）
+if (REMOTE && store.creds() && store.hasConsent(FarmConsent.VERSION)) queueConsent();
 flushNow();
