@@ -136,15 +136,30 @@ function queueConsent() {
     payload: { version: FarmConsent.VERSION, at: store.consentAt() || new Date().toISOString(), deviceId: store.deviceId() } });
   if (ok) store.markConsentSynced(FarmConsent.VERSION);
 }
-var PENDING_OTHER_MSG = '<span class="miss">⚠ この端末には、別の方の送信待ちが残っています。その方が電波のあるところで送り終えてから入ってください。いま入れた招待コードは使用済みになったため、提供者に新しいコードをお願いしてください。</span>';
+var PENDING_OTHER_MSG = '<span class="miss">⚠ この端末には、別の方の送信待ちが残っています。その方が電波のあるところで送り終えてから入ってください。送り終えたら、同じ招待コードでもう一度「入る」を押してください。</span>';
+// 端末の鍵（64桁の16進）。安全な乱数が使えない端末では null（サーバーが鍵を作る＝旧方式）
+function newDeviceToken() {
+  try {
+    var c = window.crypto || window.msCrypto;
+    if (!c || !c.getRandomValues) return null;
+    var b = new Uint8Array(32), s = '';
+    c.getRandomValues(b);
+    for (var i = 0; i < b.length; i++) s += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+    return s;
+  } catch (e) { return null; }
+}
 function loginRemote() {
   var p = FarmFlow.parseInvite($('codeIn').value);
   if (!p.ok) { $('nameMsg').innerHTML = '<span class="miss">⚠ ' + (p.reason === 'empty' ? '招待コードを入れてください' : '招待コードは8文字です（例：ABCD-EFGH）') + '</span>'; return; }
-  $('nameOk').disabled = true; $('nameMsg').textContent = '確認しています…';
-  api.redeem(p.code).then(function (res) {
+  // 同じコードには同じ鍵を使う。応答が届かず送り直しても、コードが使用済みにならずに入れる
+  var pend = store.pendingRedeem();
+  var token = pend && pend.code === p.code ? pend.token : newDeviceToken();
+  if (token && !(pend && pend.code === p.code)) store.savePendingRedeem(p.code, token);
+  $('nameOk').disabled = true; $('nameMsg').textContent = '確認しています…（30秒ほどかかることがあります）';
+  api.redeem(p.code, token).then(function (res) {
     $('nameOk').disabled = false;
-    if (!res.ok) { $('nameMsg').innerHTML = '<span class="miss">⚠ ' + api.errorText(res.error) + '</span>'; return; }
-    clearInviteHash(); $('codeIn').value = '';
+    if (!res.ok) { $('nameMsg').innerHTML = '<span class="miss">⚠ ' + api.errorText(res.error) + (res.error === 'network' ? '　同じ招待コードのまま、もう一度「入る」を押してください。' : '') + '</span>'; return; }
+    clearInviteHash();
     var name = typeof res.name === 'string' ? res.name : '';
     if (!name || typeof res.token !== 'string') { $('nameMsg').innerHTML = '<span class="miss">⚠ ' + api.errorText('server') + '</span>'; return; }
     // 送信待ちは持ち主のもの。別の人の鍵では送らない（誤帰属の防止）
@@ -153,6 +168,7 @@ function loginRemote() {
     saved = store.saveCreds({ name: name, token: res.token }) && saved;
     saved = store.saveFields(Array.isArray(res.fields) ? res.fields : []) && saved;
     if (!saved) { $('nameMsg').innerHTML = SAVE_NG; return; }
+    store.clearPendingRedeem(); $('codeIn').value = '';
     $('nameMsg').textContent = '';
     blocked = null; droppedCount = 0; api.clearError();
     queueConsent();

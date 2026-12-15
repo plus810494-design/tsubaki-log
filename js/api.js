@@ -14,7 +14,8 @@
     var setT = opts.setTimeoutFn || (typeof setTimeout === 'function' ? setTimeout : null);
     var clearT = opts.clearTimeoutFn || (typeof clearTimeout === 'function' ? clearTimeout : null);
 
-    function call(body) {
+    function call(body, waitMs) {
+      var ms = typeof waitMs === 'number' && waitMs > 0 ? waitMs : timeoutMs;
       return new Promise(function (resolve) {
         var done = false, timer = null, ctrl = null;
         function finish(v) {
@@ -30,7 +31,7 @@
             timer = setT(function () {
               try { if (ctrl) ctrl.abort(); } catch (e) {}
               finish(fail('network'));
-            }, timeoutMs);
+            }, ms);
           }
           var init = {
             method: 'POST',
@@ -59,8 +60,15 @@
     function lastError() { return lastErr; }
     function clearError() { lastErr = null; }
 
-    // 招待コードを1回だけ使い、この端末の鍵（token）・名前・圃場を受け取る
-    function redeem(code) { return call({ action: 'redeem', code: code }); }
+    // 招待コードを1回だけ使い、この端末の鍵（token）・名前・圃場を受け取る。
+    // token は端末が作った鍵。応答が届かなくても、同じコード＋同じ鍵で送り直せば通る（サーバーが同じ結果を返す）。
+    // サーバーの初回起動は遅いことがあるので、待ち時間を長めにとる
+    var REDEEM_MS = 45000;
+    function redeem(code, token) {
+      var body = { action: 'redeem', code: code };
+      if (typeof token === 'string' && token) body.token = token;
+      return call(body, Math.max(REDEEM_MS, timeoutMs));
+    }
     // 鍵で名前と圃場を取り直す
     function refresh(token) { return call({ action: 'login', token: token }); }
 

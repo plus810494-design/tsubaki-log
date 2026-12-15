@@ -3,7 +3,7 @@
   var KEYS = {
     device: 'fr.device', profile: 'fr.profile', consent: 'fr.consent',
     fields: 'fr.fields', usage: 'fr.usage', records: 'fr.records', opinions: 'fr.opinions', reminder: 'fr.reminder',
-    creds: 'fr.creds', consentSync: 'fr.consentSync', owner: 'fr.owner'
+    creds: 'fr.creds', consentSync: 'fr.consentSync', owner: 'fr.owner', pendingRedeem: 'fr.pendingRedeem'
   };
 
   function createStore(storage) {
@@ -48,6 +48,13 @@
       // creds は「この端末の鍵」と、サーバーが返した名前（名前キー）
       saveCreds: function (c) { return set(KEYS.creds, { name: String(c.name), token: String(c.token) }); },
       clearCreds: function () { try { storage.removeItem(KEYS.creds); } catch (e) { set(KEYS.creds, null); } },
+      // 招待コードを使う途中の鍵。成功するまで同じコードには同じ鍵を使う（送り直しでコードが無駄にならない）
+      pendingRedeem: function () {
+        var v = get(KEYS.pendingRedeem, null);
+        return v && typeof v.code === 'string' && typeof v.token === 'string' ? { code: v.code, token: v.token } : null;
+      },
+      savePendingRedeem: function (code, token) { return set(KEYS.pendingRedeem, { code: String(code), token: String(token) }); },
+      clearPendingRedeem: function () { try { storage.removeItem(KEYS.pendingRedeem); } catch (e) { set(KEYS.pendingRedeem, null); } },
       owner: function () { var v = get(KEYS.owner, null); return typeof v === 'string' && v ? v : null; },
       saveOwner: function (name) { return set(KEYS.owner, String(name)); },
       clearConsentState: function () { set(KEYS.consent, null); set(KEYS.consentSync, null); },
